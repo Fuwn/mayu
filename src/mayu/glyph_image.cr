@@ -48,7 +48,7 @@ module Mayu
 
         nil
       end
-    rescue error : File::Error
+    rescue error : IO::Error
       Log.error { "Failed to read image #{path}: #{error.message}" }
 
       nil

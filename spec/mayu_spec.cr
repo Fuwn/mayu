@@ -156,6 +156,23 @@ describe Mayu::Theme do
   ensure
     FileUtils.rm_rf(themes_directory) if themes_directory
   end
+
+  it "skips glyphs it cannot decode" do
+    themes_directory = File.tempname("mayu-themes")
+
+    Dir.mkdir_p("#{themes_directory}/broken")
+    File.write("#{themes_directory}/broken/0.png", "not an image")
+    File.copy("themes/garukura/1.png", "#{themes_directory}/broken/1.png")
+
+    Log.capture do |logs|
+      glyph_images = Mayu::Theme.load_glyph_images(themes_directory, "broken")
+
+      glyph_images.keys.should eq(["1"])
+      logs.check(:error, /Unsupported image format/)
+    end
+  ensure
+    FileUtils.rm_rf(themes_directory) if themes_directory
+  end
 end
 
 describe Mayu::ThemeCatalog do
