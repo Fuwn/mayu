@@ -80,10 +80,10 @@ module Mayu
     private def accepts_gzip?(request) : Bool
       request.headers["Accept-Encoding"]?.try do |accepted_encodings|
         accepted_encodings.split(',').any? do |accepted_encoding|
-          coding, _, parameters = accepted_encoding.partition(';')
+          coding, *parameters = accepted_encoding.split(';').map(&.strip)
 
-          coding.strip.compare("gzip", case_insensitive: true) == 0 &&
-            !parameters.gsub(' ', "").matches?(/\Aq=0(\.0*)?\z/i)
+          coding.compare("gzip", case_insensitive: true) == 0 &&
+            parameters.none?(&.matches?(/\Aq=0(\.0*)?\z/i))
         end
       end || false
     end

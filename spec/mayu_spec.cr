@@ -343,19 +343,34 @@ describe Mayu::RequestHandler do
     end
   end
 
-  it "serves large images as gzip only to clients that accept it" do
+  it "negotiates gzip from the Accept-Encoding header" do
     with_sqlite do |_, database|
-      accepting = HTTP::Headers{"Accept-Encoding" => "br, gzip"}
-      refusing = HTTP::Headers{"Accept-Encoding" => "gzip;q=0, br"}
-      compressed_response = handle_request(database, "GET", "/get/@large?theme=large&padding=12", accepting)
-      refused_response = handle_request(database, "GET", "/get/@large?theme=large&padding=12", refusing)
+      {
+        "br, gzip"     => "gzip",
+        "gzip;q=0, br" => nil,
+        "gzip;q=0;x=1" => nil,
+        "gzip;x=1;q=0" => nil,
+        "GZIP;Q=0"     => nil,
+        "gzip;q=0.0"   => nil,
+        "gzip;q=0.5"   => "gzip",
+      }.each do |accept_encoding, expected_content_encoding|
+        headers = HTTP::Headers{"Accept-Encoding" => accept_encoding}
+        response = handle_request(database, "GET", "/get/@large?theme=large&padding=12", headers)
+
+        response.headers["Content-Encoding"]?.should eq(expected_content_encoding)
+        response.body.should end_with("</svg>") unless expected_content_encoding
+      end
+    end
+  end
+
+  it "serves large images as gzip the client can decompress" do
+    with_sqlite do |_, database|
+      accepting = HTTP::Headers{"Accept-Encoding" => "gzip"}
+      large_response = handle_request(database, "GET", "/get/@large?theme=large&padding=12", accepting)
       small_response = handle_request(database, "GET", "/get/@small", accepting)
 
-      compressed_response.headers["Content-Encoding"].should eq("gzip")
-      compressed_response.headers["Vary"].should eq("Accept-Encoding")
-      gunzip(compressed_response.body).should contain("</svg>")
-      refused_response.headers["Content-Encoding"]?.should be_nil
-      refused_response.body.should end_with("</svg>")
+      large_response.headers["Vary"].should eq("Accept-Encoding")
+      gunzip(large_response.body).should contain("</svg>")
       small_response.headers["Content-Encoding"]?.should be_nil
     end
   end
