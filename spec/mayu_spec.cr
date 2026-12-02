@@ -52,12 +52,14 @@ describe Mayu::CounterDatabase do
     end
   end
 
-  it "uses SQLite when the database URL is empty" do
+  it "uses SQLite when the database URL is unset or empty" do
     working_directory = File.tempname("mayu-spec")
 
     Dir.mkdir(working_directory)
     Dir.cd(working_directory) do
-      Mayu::CounterDatabase.open("").should be_a(Mayu::SqliteCounterDatabase)
+      ["", nil].each do |database_url|
+        Mayu::CounterDatabase.open(database_url).should be_a(Mayu::SqliteCounterDatabase)
+      end
     end
   ensure
     FileUtils.rm_rf(working_directory) if working_directory
@@ -172,6 +174,13 @@ describe Mayu::Theme do
     end
   ensure
     FileUtils.rm_rf(themes_directory) if themes_directory
+  end
+
+  it "ignores a theme directory it cannot read" do
+    Log.capture do |logs|
+      Mayu::Theme.directory_entries("/nonexistent-theme-directory").should be_empty
+      logs.check(:error, /Failed to read theme directory/)
+    end
   end
 end
 
@@ -326,20 +335,77 @@ describe Mayu::RequestLogHandler do
       logs.check(:info, "200 GET /#{"a" * 255}…")
     end
   end
+
+  it "logs a failed request as 500" do
+    handler = Mayu::RequestLogHandler.new
+    error_handler = HTTP::ErrorHandler.new
+    context = HTTP::Server::Context.new(HTTP::Request.new("GET", "/boom"), HTTP::Server::Response.new(IO::Memory.new))
+
+    handler.next = error_handler
+    error_handler.next = ->(_context : HTTP::Server::Context) { raise "boom" }
+
+    Log.capture do |logs|
+      handler.call(context)
+      logs.check(:info, "500 GET /boom")
+    end
+  end
 end
 
 describe Mayu::RequestHandler do
   it "counts hits and preserves encoded names" do
     with_sqlite do |connection, database|
-      image_response = handle_request(database, "GET", "/get/@has%20space?padding=999")
+      image_response = handle_request(database, "GET", "/get/@has%20space")
       record_response = handle_request(database, "GET", "/record/@has%20space")
 
       image_response.status_code.should eq(200)
       image_response.headers["Cache-Control"].should eq("max-age=0, no-cache, no-store, must-revalidate")
-      image_response.body.should contain(%(width="120"))
       record_response.headers["Cache-Control"].should eq("max-age=0, no-cache, no-store, must-revalidate")
       JSON.parse(record_response.body)["num"].should eq(2)
       remaining_names(connection).should eq(["has%20space"])
+    end
+  end
+
+  it "serves empty timestamps for a counter that predates them" do
+    with_sqlite do |connection, database|
+      connection.exec "insert into tb_count (name, num) values ('legacy', 41);"
+
+      recorded_body = JSON.parse(handle_request(database, "GET", "/record/@legacy").body)
+
+      recorded_body.as_h.keys.sort.should eq(["created_at", "name", "num", "updated_at"])
+      recorded_body["created_at"].as_s.should eq("")
+      recorded_body["updated_at"].as_s.should match(SQLITE_DATETIME_PATTERN)
+    end
+  end
+
+  it "serves the requested padding" do
+    with_sqlite do |_, database|
+      response = handle_request(database, "GET", "/get/@padded?padding=3")
+
+      response.body.should contain(%(width="30"))
+    end
+  end
+
+  it "defaults to six digits without a padding parameter" do
+    with_sqlite do |_, database|
+      response = handle_request(database, "GET", "/get/@padded")
+
+      response.body.should contain(%(width="60"))
+    end
+  end
+
+  it "clamps padding past the maximum" do
+    with_sqlite do |_, database|
+      response = handle_request(database, "GET", "/get/@padded?padding=999")
+
+      response.body.should contain(%(width="120"))
+    end
+  end
+
+  it "falls back to the default when padding cannot be parsed" do
+    with_sqlite do |_, database|
+      response = handle_request(database, "GET", "/get/@padded?padding=abc")
+
+      response.body.should contain(%(width="60"))
     end
   end
 
@@ -375,13 +441,15 @@ describe Mayu::RequestHandler do
     end
   end
 
-  it "rejects invalid names without creating rows" do
+  it "enforces the counter name length boundary" do
     with_sqlite do |connection, database|
-      ["", "a" * 65].each do |name|
-        handle_request(database, "GET", "/record/@#{name}").status_code.should eq(400)
+      maximum_name = "a" * Mayu::RequestHandler::MAXIMUM_NAME_BYTESIZE
+
+      {"" => 400, maximum_name => 200, maximum_name + "a" => 400}.each do |name, status_code|
+        handle_request(database, "GET", "/record/@#{name}").status_code.should eq(status_code)
       end
 
-      remaining_names(connection).should be_empty
+      remaining_names(connection).should eq([maximum_name])
     end
   end
 
@@ -393,7 +461,7 @@ describe Mayu::RequestHandler do
       head_response = handle_request(database, "HEAD", "/record/@counted")
 
       rejected_responses.map(&.status_code).should eq([405, 405, 405])
-      rejected_responses.map(&.headers["Cache-Control"]?).uniq.should eq([Mayu::RequestHandler::UNCACHED_CACHE_CONTROL])
+      rejected_responses.map(&.headers["Cache-Control"]?).uniq.should eq(["max-age=0, no-cache, no-store, must-revalidate"])
       rejected_responses.map(&.headers["Allow"]?).uniq.should eq(["GET, HEAD"])
       rejected_responses.map(&.body).uniq.should eq([""])
       head_response.status_code.should eq(200)
@@ -405,7 +473,7 @@ describe Mayu::RequestHandler do
     with_sqlite do |_, database|
       accepting = HTTP::Headers{"Accept-Encoding" => "gzip"}
 
-      {"/get/@sized", "/get/@sized?theme=large&padding=12"}.each do |resource|
+      {"/get/@demo", "/get/@demo?theme=large&padding=12"}.each do |resource|
         get_response = handle_request(database, "GET", resource, accepting)
         head_response = handle_request(database, "HEAD", resource, accepting)
 
@@ -450,7 +518,7 @@ describe Mayu::RequestHandler do
 
       redirect_response.status_code.should eq(303)
       bare_at_sign_response.status_code.should eq(303)
-      redirect_response.headers["Location"].should eq(Mayu::RequestHandler::REPOSITORY_URL)
+      redirect_response.headers["Location"].should eq("https://github.com/Fuwn/mayu")
       redirect_response.body.should be_empty
       remaining_names(connection).should be_empty
     end

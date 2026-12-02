@@ -12,6 +12,7 @@ require "../src/mayu/theme_catalog"
 
 SQLITE_DATETIME_PATTERN = /\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\z/
 
+# `sqlite3://:memory:` parses as a bad port, so the in-memory name is percent-encoded.
 def with_sqlite(*, create_table = true, & : DB::Connection, Mayu::CounterDatabase ->)
   DB.connect("sqlite3://%3Amemory%3A") do |connection|
     database = Mayu::SqliteCounterDatabase.new(connection)
@@ -66,13 +67,18 @@ def large_theme(theme_name) : Mayu::Theme
   Mayu::Theme.new(theme_name, glyph_images)
 end
 
+DEFAULT_THEMES = Mayu::ThemeCatalog.new([
+  stub_theme("asoul", Mayu::Theme::DIGIT_NAMES),
+  large_theme("large"),
+])
+
 GLYPH_IMAGES_BY_THEME_NAME = {
   "chosen" => stub_glyph_images(["0"]),
   "other"  => stub_glyph_images(["0"]),
 }
 
 def handle_request(database, method, resource, headers = HTTP::Headers.new,
-                   themes = Mayu::ThemeCatalog.new([stub_theme("known", Mayu::Theme::DIGIT_NAMES), large_theme("large")])) : HTTP::Client::Response
+                   themes = DEFAULT_THEMES) : HTTP::Client::Response
   output = IO::Memory.new
   request = HTTP::Request.new(method, resource, headers)
   response = HTTP::Server::Response.new(output)
