@@ -142,8 +142,9 @@ file.
 - `/heart-beat` returns `alive`.
 
 Counter names must be 1 to 64 bytes long as written in the URL, so `%20` counts as three bytes.
-The `demo` counter always shows 1234567890 and is never stored. Any other path redirects to this
-repository.
+The `demo` counter always shows 1234567890 and is never stored. Mayu lets clients cache its image
+for a year, unless the requested `theme` is not loaded or no theme is loaded. Any other path
+redirects to this repository.
 
 ## Checks
 

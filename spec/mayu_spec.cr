@@ -465,10 +465,41 @@ describe Mayu::RequestHandler do
     end
   end
 
+  it "records hits when no theme is loaded" do
+    with_sqlite do |connection, database|
+      response = handle_request(database, "GET", "/get/@unthemed", themes: Mayu::ThemeCatalog.new([] of Mayu::Theme))
+      demo_response = handle_request(database, "GET", "/get/@demo", themes: Mayu::ThemeCatalog.new([] of Mayu::Theme))
+
+      response.status_code.should eq(200)
+      response.headers["Content-Type"].should eq("image/svg+xml")
+      demo_response.headers["Cache-Control"].should eq("max-age=0, no-cache, no-store, must-revalidate")
+      remaining_names(connection).should eq(["unthemed"])
+    end
+  end
+
+  it "caches the constant demo image" do
+    with_sqlite do |_, database|
+      response = handle_request(database, "GET", "/get/@demo")
+
+      response.headers["Cache-Control"].should eq("max-age=31536000")
+    end
+  end
+
+  it "leaves demo fallback renderings for unknown themes uncached" do
+    with_sqlite do |_, database|
+      known_theme_response = handle_request(database, "GET", "/get/@demo?theme=large")
+      unknown_theme_response = handle_request(database, "GET", "/get/@demo?theme=missing")
+
+      known_theme_response.headers["Cache-Control"].should eq("max-age=31536000")
+      unknown_theme_response.headers["Cache-Control"].should eq("max-age=0, no-cache, no-store, must-revalidate")
+    end
+  end
+
   it "never creates a database row for demo" do
     with_sqlite do |connection, database|
       record_response = handle_request(database, "GET", "/record/@demo")
 
+      record_response.headers["Cache-Control"].should eq("max-age=0, no-cache, no-store, must-revalidate")
       JSON.parse(record_response.body)["num"].should eq(1_234_567_890)
       remaining_names(connection).should be_empty
     end

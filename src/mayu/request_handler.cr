@@ -10,6 +10,7 @@ module Mayu
     DEFAULT_PADDING          =  6
     MAXIMUM_NAME_BYTESIZE    = 64
     UNCACHED_CACHE_CONTROL   = "max-age=0, no-cache, no-store, must-revalidate"
+    DEMO_CACHE_CONTROL       = "max-age=31536000"
     DEMO_COUNTER             = Counter.new("demo", 1_234_567_890)
     REPOSITORY_URL           = "https://github.com/Fuwn/mayu"
     HOMEPAGE_SECURITY_POLICY = "frame-ancestors 'none'"
@@ -37,9 +38,14 @@ module Mayu
         return unless counter = record_hit_or_reject(context, counter_name)
 
         query_parameters = context.request.query_params
-        theme = @themes.theme_or_default(query_parameters["theme"]?)
+        requested_theme_name = query_parameters["theme"]?
+        theme = @themes.theme_or_default(requested_theme_name)
         padding = query_parameters["padding"]?.try(&.to_i?(whitespace: false)) || DEFAULT_PADDING
         rendering = theme.rendering(counter.count, padding)
+
+        if cacheable_demo_rendering?(counter, theme, requested_theme_name)
+          context.response.headers["Cache-Control"] = DEMO_CACHE_CONTROL
+        end
 
         context.response.headers["Vary"] = "Accept-Encoding"
 
@@ -77,11 +83,16 @@ module Mayu
 
       return respond_empty(context, :bad_request) unless valid_name?(name)
 
-      name == "demo" ? DEMO_COUNTER : @database.increment(name)
+      name == DEMO_COUNTER.name ? DEMO_COUNTER : @database.increment(name)
     end
 
     private def moe_counter_embed_path?(segments) : Bool
       segments.size == 1 && segments[0].starts_with?('@') && segments[0].size > 1
+    end
+
+    private def cacheable_demo_rendering?(counter, theme, requested_theme_name) : Bool
+      counter.name == DEMO_COUNTER.name && !@themes.empty? &&
+        theme.name == (requested_theme_name || @themes.default_name)
     end
 
     private def accepts_gzip?(request) : Bool
