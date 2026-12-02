@@ -177,7 +177,7 @@ end
 
 describe Mayu::ThemeCatalog do
   it "falls back to the default theme" do
-    themes = Mayu::ThemeCatalog.new([stub_theme("known", Mayu::Theme::DIGIT_NAMES)])
+    themes = catalog_of("known")
     rendered_image = themes.theme_or_default("does-not-exist").rendering(7, 3).to_s
 
     rendered_image.should contain(%(width="30"))
@@ -191,19 +191,50 @@ describe Mayu::ThemeCatalog do
     rendered_image.should_not contain("<image")
   end
 
-  it "loads only enabled themes and skips empty ones" do
-    glyph_images = {
-      "chosen" => {"0" => Mayu::GlyphImage.new(id: "0", definition: "", width: 1, height: 1)},
-      "other"  => {"0" => Mayu::GlyphImage.new(id: "0", definition: "", width: 1, height: 1)},
-      "empty"  => {} of String => Mayu::GlyphImage,
-    }
+  it "loads only the enabled themes" do
+    themes = Mayu::ThemeCatalog.load(GLYPH_IMAGES_BY_THEME_NAME, "chosen")
 
-    Mayu::ThemeCatalog.load(glyph_images, "chosen, empty").default_name.should eq("chosen")
-    Mayu::ThemeCatalog.load(glyph_images, "empty").empty?.should be_true
+    themes.theme_or_default("other").name.should eq("chosen")
   end
 
-  it "prefers a loaded theme over the preferred name" do
-    Mayu::ThemeCatalog.new([stub_theme("gelbooru-h", Mayu::Theme::DIGIT_NAMES)]).default_name.should eq("gelbooru-h")
+  it "parses a comma-separated allowlist" do
+    themes = Mayu::ThemeCatalog.load(GLYPH_IMAGES_BY_THEME_NAME, " other , chosen ")
+
+    themes.theme_or_default("other").name.should eq("other")
+    themes.theme_or_default("chosen").name.should eq("chosen")
+  end
+
+  it "loads every theme when no allowlist is given" do
+    [nil, "", " "].each do |allowlist|
+      Mayu::ThemeCatalog.load(GLYPH_IMAGES_BY_THEME_NAME, allowlist).theme_or_default("other").name.should eq("other")
+    end
+  end
+
+  it "skips empty themes" do
+    Mayu::ThemeCatalog.load({"empty" => {} of String => Mayu::GlyphImage}, nil).empty?.should be_true
+  end
+
+  it "prefers asoul when it is loaded" do
+    catalog_of("ai-1", "asoul").default_name.should eq("asoul")
+  end
+
+  it "prefers a non-adult theme over an adult one" do
+    catalog_of("booru-h", "garukura").default_name.should eq("garukura")
+  end
+
+  it "prefers the alphabetically first non-adult theme" do
+    catalog_of("urushi", "garukura").default_name.should eq("garukura")
+  end
+
+  it "leaves adult themes out of the homepage options" do
+    catalog_of("asoul", "gelbooru-h").options_html.should eq(%(<option value="asoul" selected>Asoul</option>))
+  end
+
+  it "keeps an adult default in the homepage options" do
+    catalog = catalog_of("booru-h", "gelbooru-h")
+
+    catalog.default_name.should eq("booru-h")
+    catalog.options_html.should eq(%(<option value="booru-h" selected>Booru H</option>))
   end
 end
 
@@ -421,7 +452,7 @@ end
 describe "Mayu::EMBEDDED_THEMES" do
   it "loads every theme with all of its digits" do
     Log.capture do |logs|
-      Mayu::ThemeCatalog.load(Mayu::EMBEDDED_THEMES, "").empty?.should be_false
+      Mayu::ThemeCatalog.load(Mayu::EMBEDDED_THEMES, nil).empty?.should be_false
       logs.empty
     end
   end
@@ -435,7 +466,7 @@ describe "Mayu::EMBEDDED_THEMES" do
   end
 
   it "renders the default theme and serves large themes as gzip" do
-    themes = Mayu::ThemeCatalog.load(Mayu::EMBEDDED_THEMES, "")
+    themes = Mayu::ThemeCatalog.load(Mayu::EMBEDDED_THEMES, nil)
 
     with_sqlite do |_, database|
       accepting = HTTP::Headers{"Accept-Encoding" => "gzip"}

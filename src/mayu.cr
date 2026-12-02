@@ -14,7 +14,7 @@ module Mayu
   def self.run : Nil
     Log.setup_from_env(backend: BatchedLogBackend.new)
 
-    themes = ThemeCatalog.load(EMBEDDED_THEMES)
+    themes = ThemeCatalog.load(EMBEDDED_THEMES, ENV["MAYU_THEMES"]?)
     index_html = Homepage.render(File.read("index.html"), VERSION, themes)
     database = CounterDatabase.open(ENV["MAYU_DATABASE_URL"]?)
     port = ENV["PORT"]?.try(&.to_i?) || 3000

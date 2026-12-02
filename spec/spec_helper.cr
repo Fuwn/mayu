@@ -42,12 +42,18 @@ def remaining_names(connection) : Array(String)
   connection.query_all("select name from tb_count order by name;", as: String)
 end
 
-def stub_theme(theme_name, glyph_names) : Mayu::Theme
-  glyph_images = glyph_names.to_h do |glyph_name|
+def stub_glyph_images(glyph_names) : Hash(String, Mayu::GlyphImage)
+  glyph_names.to_h do |glyph_name|
     {glyph_name, Mayu::GlyphImage.new(id: glyph_name, definition: %(<image id="#{glyph_name}"/>), width: 10, height: 20)}
   end
+end
 
-  Mayu::Theme.new(theme_name, glyph_images)
+def stub_theme(theme_name, glyph_names) : Mayu::Theme
+  Mayu::Theme.new(theme_name, stub_glyph_images(glyph_names))
+end
+
+def catalog_of(*theme_names) : Mayu::ThemeCatalog
+  Mayu::ThemeCatalog.new(theme_names.map { |theme_name| stub_theme(theme_name, Mayu::Theme::DIGIT_NAMES) })
 end
 
 def large_theme(theme_name) : Mayu::Theme
@@ -59,6 +65,11 @@ def large_theme(theme_name) : Mayu::Theme
 
   Mayu::Theme.new(theme_name, glyph_images)
 end
+
+GLYPH_IMAGES_BY_THEME_NAME = {
+  "chosen" => stub_glyph_images(["0"]),
+  "other"  => stub_glyph_images(["0"]),
+}
 
 def handle_request(database, method, resource, headers = HTTP::Headers.new,
                    themes = Mayu::ThemeCatalog.new([stub_theme("known", Mayu::Theme::DIGIT_NAMES), large_theme("large")])) : HTTP::Client::Response
