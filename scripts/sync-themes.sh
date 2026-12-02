@@ -25,7 +25,7 @@ if [[ ! -d "${source_directory}" ]]; then
   exit 1
 fi
 
-rsync -a --ignore-existing "${source_directory}/" "${repository_root}/themes/"
+rsync -a --safe-links --ignore-existing "${source_directory}/" "${repository_root}/themes/"
 echo "Synced themes into ${repository_root}/themes/"
 
 theme_count="$(find "${repository_root}/themes" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
