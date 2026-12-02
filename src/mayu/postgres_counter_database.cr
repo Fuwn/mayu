@@ -4,17 +4,17 @@ require "./counter_database"
 
 module Mayu
   class PostgresCounterDatabase < CounterDatabase
-    POOL_SIZE           = 25
-    VERIFYING_SSL_MODES = {"verify-ca", "verify-full"}
-    LOOPBACK_HOSTNAMES  = {"localhost", "127.0.0.1", "::1"}
-    SQLITE_DATETIME_NOW = "to_char(now() at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS')"
+    POOL_SIZE                  = 25
+    VERIFYING_SSL_MODES        = {"verify-ca", "verify-full"}
+    LOOPBACK_HOSTNAMES         = {"localhost", "127.0.0.1", "::1"}
+    UTC_NOW_AS_SQLITE_DATETIME = "to_char(now() at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS')"
 
     INCREMENT_STATEMENT = <<-SQL
       insert into tb_count (name, created_at, updated_at, num)
-      values ($1, #{SQLITE_DATETIME_NOW}, #{SQLITE_DATETIME_NOW}, 1)
+      values ($1, #{UTC_NOW_AS_SQLITE_DATETIME}, #{UTC_NOW_AS_SQLITE_DATETIME}, 1)
       on conflict (name) do update set
         num = tb_count.num + 1,
-        updated_at = #{SQLITE_DATETIME_NOW}
+        updated_at = #{UTC_NOW_AS_SQLITE_DATETIME}
       returning name, num, created_at, updated_at;
       SQL
 
