@@ -132,10 +132,11 @@ file.
 
 - `/` serves the homepage, which builds embed snippets for a counter. Its theme list omits themes
   whose names end in `-h`, except the default theme.
-- `/get/@name` increments counter `name` and returns it as an `image/svg+xml` image. It accepts the
-  `theme` and `padding` query parameters. Without a valid `theme`, Mayu uses `asoul` if it is loaded.
-  Otherwise it uses the first loaded theme in alphabetical order whose name does not end in `-h`,
-  or the first theme when every name does.
+- `/get/@name` increments counter `name` and returns it as an `image/svg+xml` image. `/@name`,
+  Moe-Counter's canonical embed path, does the same. Both accept the `theme` and `padding` query
+  parameters. Without a valid `theme`, Mayu uses `asoul` if it is loaded. Otherwise it uses the
+  first loaded theme in alphabetical order whose name does not end in `-h`, or the first theme when
+  every name does.
 - `/record/@name` increments counter `name` and returns its `name`, `num`, `created_at`, and
   `updated_at` as JSON.
 - `/heart-beat` returns `alive`.

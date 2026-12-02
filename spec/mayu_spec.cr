@@ -422,6 +422,18 @@ describe Mayu::RequestHandler do
     end
   end
 
+  it "counts Moe-Counter's canonical embed path" do
+    with_sqlite do |connection, database|
+      image_response = handle_request(database, "GET", "/@canonical")
+      padded_response = handle_request(database, "GET", "/@canonical?padding=2")
+
+      image_response.status_code.should eq(200)
+      image_response.headers["Content-Type"].should eq("image/svg+xml")
+      padded_response.body.should contain(%(width="20"))
+      remaining_names(connection).should eq(["canonical"])
+    end
+  end
+
   it "marks the heartbeat uncached" do
     with_sqlite do |_, database|
       response = handle_request(database, "GET", "/heart-beat")
@@ -434,8 +446,10 @@ describe Mayu::RequestHandler do
   it "redirects unknown routes to the repository with an empty body" do
     with_sqlite do |connection, database|
       redirect_response = handle_request(database, "GET", "/unknown/@name")
+      bare_at_sign_response = handle_request(database, "GET", "/@")
 
       redirect_response.status_code.should eq(303)
+      bare_at_sign_response.status_code.should eq(303)
       redirect_response.headers["Location"].should eq(Mayu::RequestHandler::REPOSITORY_URL)
       redirect_response.body.should be_empty
       remaining_names(connection).should be_empty

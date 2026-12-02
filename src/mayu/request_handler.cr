@@ -19,8 +19,9 @@ module Mayu
 
     def call(context : HTTP::Server::Context) : Nil
       segments = context.request.path.split('/', remove_empty: true)
+      segments = ["get", segments[0]] if moe_counter_embed_path?(segments)
       route = segments.first?
-      counter_name = segments[1]?.try(&.lchop?('@')) if segments.size == 2
+      counter_name = segments[1].lchop?('@') if segments.size == 2
 
       context.response.headers["X-Content-Type-Options"] = "nosniff"
 
@@ -77,6 +78,10 @@ module Mayu
       return respond_empty(context, :bad_request) unless valid_name?(name)
 
       name == "demo" ? DEMO_COUNTER : @database.increment(name)
+    end
+
+    private def moe_counter_embed_path?(segments) : Bool
+      segments.size == 1 && segments[0].starts_with?('@') && segments[0].size > 1
     end
 
     private def accepts_gzip?(request) : Bool

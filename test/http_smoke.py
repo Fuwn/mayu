@@ -42,6 +42,11 @@ with ThreadPoolExecutor(max_workers=20) as executor:
 
 assert counts == list(range(3, 23)), counts
 
+with urllib.request.urlopen(base_url + "/@" + counter_name, timeout=10) as response:
+    assert response.headers.get_content_type() == "image/svg+xml"
+
+assert record_hit() == 24
+
 large_image_request = urllib.request.Request(
     base_url + "/get/@" + counter_name + "-gzip?theme=lain&padding=12",
     headers={"Accept-Encoding": "gzip"},
