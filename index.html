@@ -93,6 +93,10 @@
         color: rgb(114, 138, 161);
       }
 
+      .warning {
+        color: rgb(240, 163, 94);
+      }
+
       .copy-codes {
         background-color: #0f1926;
         padding: 10px;
@@ -188,6 +192,12 @@
           aria-describedby="username-description"
         />
 
+        <p class="warning" id="nameWarning" hidden>
+          Counter names cannot contain slashes, and the server refuses names
+          longer than {{ MAXIMUM_NAME_BYTESIZE }} bytes as written in the URL,
+          so this name will not count as typed.
+        </p>
+
         <p></p>
 
         <select id="themeSelect" aria-label="Theme">
@@ -219,7 +229,7 @@
 
         Source code available on
         <a href="https://github.com/Fuwn/mayu" target="_blank" rel="noopener noreferrer">GitHub</a>
-        {{ VERSION }}
+        (v{{ VERSION }})
       </p>
     </main>
 
@@ -228,6 +238,8 @@
     <script>
       const queryParameters = new URLSearchParams(window.location.search);
       const idInput = document.getElementById("idInput");
+      const nameWarning = document.getElementById("nameWarning");
+      const descriptionIds = idInput.getAttribute("aria-describedby");
       const themeSelect = document.getElementById("themeSelect");
       const exampleImage = document.getElementById("example");
       const copyCodes = document.getElementById("copy-codes");
@@ -253,6 +265,26 @@
       const encodeNameForPath = (name) =>
         name.replace(/#/g, "%23").replace(/\?/g, "%3F");
 
+      const counterPathPrefix = "/get/@";
+      const counterPathFor = (name) =>
+        `${counterPathPrefix}${encodeNameForPath(name)}`;
+
+      // The pathname is percent-encoded, so its length is the name's byte
+      // count, and the trailing query keeps the name off the URL's end, where
+      // the parser would strip trailing spaces.
+      const nameIsCountable = (name) => {
+        const nameSegment = new URL(
+          `${counterPathFor(name)}?theme=`,
+          window.location.href,
+        ).pathname.slice(counterPathPrefix.length);
+
+        return (
+          !/[\/\\]/.test(name) &&
+          nameSegment.length > 0 &&
+          nameSegment.length <= {{ MAXIMUM_NAME_BYTESIZE }}
+        );
+      };
+
       const escapeHtmlAttribute = (value) =>
         value
           .replaceAll("&", "&amp;")
@@ -263,8 +295,18 @@
       const updateCounter = () => {
         const counterName = idInput.value || "demo";
         const theme = themeSelect.value;
+        const counterUrl = `${counterPathFor(counterName)}?theme=${encodeURIComponent(theme)}`;
+        const countable = nameIsCountable(counterName);
 
-        exampleImage.src = `/get/@${encodeNameForPath(counterName)}?theme=${encodeURIComponent(theme)}`;
+        nameWarning.hidden = countable;
+
+        idInput.setAttribute("aria-invalid", countable ? "false" : "true");
+        idInput.setAttribute(
+          "aria-describedby",
+          countable ? descriptionIds : `${descriptionIds} ${nameWarning.id}`,
+        );
+
+        exampleImage.src = counterUrl;
 
         const markdownName = counterName
           .replace(/[\\[\]`*_]/g, "\\$&")

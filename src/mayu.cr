@@ -15,7 +15,9 @@ module Mayu
     Log.setup_from_env(backend: BatchedLogBackend.new)
 
     themes = ThemeCatalog.load(EMBEDDED_THEMES, ENV["MAYU_THEMES"]?)
-    index_html = Homepage.render(File.read("index.html"), VERSION, themes)
+    index_html = Homepage.render(
+      template: File.read("index.html"), version: VERSION, themes: themes,
+      maximum_name_bytesize: RequestHandler::MAXIMUM_NAME_BYTESIZE)
     database = CounterDatabase.open(ENV["MAYU_DATABASE_URL"]?)
     port = ENV["PORT"]?.try(&.to_i?) || 3000
 

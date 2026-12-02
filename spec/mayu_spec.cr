@@ -438,12 +438,22 @@ describe Mayu::RequestHandler do
 end
 
 describe Mayu::Homepage do
-  it "fills every placeholder in the homepage template" do
-    themes = Mayu::ThemeCatalog.new([stub_theme("asoul", Mayu::Theme::DIGIT_NAMES), stub_theme("other-theme", Mayu::Theme::DIGIT_NAMES)])
-    homepage = Mayu::Homepage.render(File.read("index.html"), "1.2.3", themes)
+  it "fills every placeholder" do
+    homepage = Mayu::Homepage.render(
+      template: "{{ VERSION }}|{{ MAXIMUM_NAME_BYTESIZE }}|{{ THEME_OPTIONS }}",
+      version: "1.2.3", themes: catalog_of("asoul"), maximum_name_bytesize: 1234)
+
+    homepage.should eq("1.2.3|1234|<option value=\"asoul\" selected>Asoul</option>")
+  end
+
+  it "leaves no placeholders in the shipped homepage" do
+    homepage = Mayu::Homepage.render(
+      template: File.read("index.html"), version: "1.2.3", themes: catalog_of("asoul", "other-theme"),
+      maximum_name_bytesize: 1234)
 
     homepage.should_not contain("{{")
     homepage.should contain("(v1.2.3)")
+    homepage.should contain("1234")
     homepage.should contain(%(<option value="asoul" selected>Asoul</option>))
     homepage.should contain(%(<option value="other-theme">Other Theme</option>))
   end

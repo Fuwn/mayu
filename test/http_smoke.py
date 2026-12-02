@@ -59,5 +59,6 @@ with urllib.request.urlopen(base_url + "/", timeout=10) as response:
 
     assert b"{{" not in homepage
     assert b"(v" in homepage
+    assert b"64 bytes" in homepage
 
 print("Packaged startup, assets, concurrent increments, and gzip passed")
