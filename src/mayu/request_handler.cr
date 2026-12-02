@@ -29,6 +29,8 @@ module Mayu
 
         respond(context, "text/html; charset=utf-8", @index_html)
       elsif segments.size == 1 && route == "heart-beat"
+        context.response.headers["Cache-Control"] = UNCACHED_CACHE_CONTROL
+
         respond(context, "text/plain; charset=utf-8", "alive")
       elsif route == "get" && counter_name
         return unless counter = record_hit_or_reject(context, counter_name)

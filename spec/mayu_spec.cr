@@ -422,6 +422,15 @@ describe Mayu::RequestHandler do
     end
   end
 
+  it "marks the heartbeat uncached" do
+    with_sqlite do |_, database|
+      response = handle_request(database, "GET", "/heart-beat")
+
+      response.status_code.should eq(200)
+      response.headers["Cache-Control"].should eq("max-age=0, no-cache, no-store, must-revalidate")
+    end
+  end
+
   it "redirects unknown routes to the repository with an empty body" do
     with_sqlite do |connection, database|
       redirect_response = handle_request(database, "GET", "/unknown/@name")
