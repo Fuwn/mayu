@@ -42,10 +42,8 @@ module Mayu
 
         if rendering.gzip_eligible? && accepts_gzip?(context.request)
           context.response.headers["Content-Encoding"] = "gzip"
-          context.response.content_type = "image/svg+xml"
-          context.response.content_length = rendering.gzip_bytesize
 
-          rendering.write_gzip(context.response) unless context.request.method == "HEAD"
+          respond(context, "image/svg+xml", rendering.gzip_bytesize) { |io| rendering.write_gzip(io) }
         else
           respond(context, "image/svg+xml", rendering)
         end
@@ -94,11 +92,15 @@ module Mayu
       !name.empty? && name.bytesize <= MAXIMUM_NAME_BYTESIZE
     end
 
-    private def respond(context, content_type, body : String | Theme::Rendering)
+    private def respond(context, content_type, bytesize : Int32, &)
       context.response.content_type = content_type
-      context.response.content_length = body.bytesize
+      context.response.content_length = bytesize
 
-      context.response.print(body) unless context.request.method == "HEAD"
+      yield context.response unless context.request.method == "HEAD"
+    end
+
+    private def respond(context, content_type, body : String | Theme::Rendering)
+      respond(context, content_type, body.bytesize) { |io| io.print(body) }
     end
 
     private def respond_empty(context, status : HTTP::Status) : Nil
