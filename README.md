@@ -41,6 +41,12 @@ pass its path as the first argument.
 Mayu pads the count with leading zeroes to 6 digits. The `padding` query parameter of a `get`
 request changes this, up to a maximum of 12.
 
+Mayu implements only the `theme` and `padding` parameters. It ignores Moe-Counter's other render
+parameters: `num`, `offset`, `align`, `scale`, `pixelated`, `darkmode`, and `prefix`. It does not
+implement `theme=random`. Moe-Counter pads to 7 digits by default, accepts `padding` up to 16, and
+uses `moebooru` as its default theme, where Mayu uses `asoul`. Moe-Counter also answers
+cross-origin requests, and Mayu does not.
+
 ### Local
 
 ```bash
@@ -52,7 +58,8 @@ $ ./bin/mayu
 ```
 
 Building needs Crystal, `pkg-config`, and the SQLite and OpenSSL development headers. With Nix,
-`nix develop` provides them.
+`nix develop` provides them. The schema needs SQLite 3.37 or newer, because the table is `strict`
+and the upsert uses `returning`.
 
 ### Docker
 
@@ -75,6 +82,9 @@ example `postgres://mayu:secret@localhost:5432/mayu`. For TLS, add `?sslmode=ver
 then checks that the server's certificate names the host and comes from a certificate authority
 the system trusts. If your provider uses its own certificate authority, mount its certificate and
 set `sslrootcert` to that file, for example `?sslmode=verify-full&sslrootcert=/mayu/root.crt`.
+A container whose `HOME` is unset and whose user ID has no passwd entry must set `sslrootcert`,
+for example to `system`. Otherwise the driver looks for `~/.postgresql/root.crt` and fails.
+
 `sslmode=require` encrypts the connection without checking the certificate. Mayu logs a warning at
 start-up when it connects to a remote host without `verify-ca` or `verify-full`. Mayu creates its
 table on start-up, so an empty database is enough.
@@ -94,7 +104,7 @@ Mayu reads its configuration from environment variables. All of them are optiona
 | --- | --- |
 | `PORT` | Port the server listens on. Defaults to `3000`. |
 | `MAYU_DATABASE_URL` | A `postgres://` or `postgresql://` URL. When unset or empty, Mayu uses the SQLite file at `data/count.db`. |
-| `MAYU_THEMES` | Comma-separated list of themes to serve, for example `asoul,garukura`. When unset, Mayu serves every theme it was built with. The list limits which themes visitors can select. It does not save memory, because Mayu never reads an unserved theme into memory. Leaving out `lain`, `urushi`, and `yuruyuri` lowers the largest possible response. |
+| `MAYU_THEMES` | Comma-separated list of themes to serve, for example `asoul,garukura`. When unset or empty, Mayu serves every theme it was built with. The list limits which themes visitors can select. It does not save memory, because Mayu never reads an unserved theme into memory. Leaving out `lain`, `urushi`, and `yuruyuri` lowers the largest possible response. |
 
 ### Pruning
 
@@ -120,10 +130,12 @@ file.
 
 ### Routes
 
-- `/` serves the homepage, which builds embed snippets for a counter.
+- `/` serves the homepage, which builds embed snippets for a counter. Its theme list omits themes
+  whose names end in `-h`, except the default theme.
 - `/get/@name` increments counter `name` and returns it as an `image/svg+xml` image. It accepts the
-  `theme` and `padding` query parameters. Without a valid `theme`, Mayu uses `asoul` if it is loaded,
-  otherwise the first loaded theme in alphabetical order whose name does not end in `-h`.
+  `theme` and `padding` query parameters. Without a valid `theme`, Mayu uses `asoul` if it is loaded.
+  Otherwise it uses the first loaded theme in alphabetical order whose name does not end in `-h`,
+  or the first theme when every name does.
 - `/record/@name` increments counter `name` and returns its `name`, `num`, `created_at`, and
   `updated_at` as JSON.
 - `/heart-beat` returns `alive`.
