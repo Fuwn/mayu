@@ -22,7 +22,7 @@ module Mayu
       @first_slots_with_same_image = StaticArray(Int32, SLOT_COUNT).new do |slot|
         image_id = @glyphs_by_slot[slot].try(&.id)
 
-        (0...slot).find(slot) { |earlier_slot| image_id && @glyphs_by_slot[earlier_slot].try(&.id) == image_id }
+        (0...slot).find { |earlier_slot| image_id && @glyphs_by_slot[earlier_slot].try(&.id) == image_id } || slot
       end
     end
 
