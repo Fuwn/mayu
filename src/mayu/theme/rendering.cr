@@ -4,7 +4,7 @@ module Mayu
   class Theme
     struct Rendering
       MAXIMUM_UNCOMPRESSED_BYTESIZE = 65_536
-      MAXIMUM_PADDING               =     12
+      MAXIMUM_PADDING               =     16
       MAXIMUM_DIGIT_COUNT           =     19
       BEFORE_HEIGHT                 = %(<?xml version="1.0" encoding="UTF-8"?><svg height=")
       BEFORE_WIDTH                  = %(" style="image-rendering: pixelated;" version="1.1" width=")

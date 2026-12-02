@@ -124,7 +124,7 @@ describe Mayu::Theme do
     complete_theme = stub_theme("known", Mayu::Theme::GLYPH_NAMES)
 
     {0_i64, 7_i64, 1100_i64, 1_234_567_890_i64, Int64::MAX}.each do |number|
-      {0, 6, 12}.each do |padding|
+      {0, 6, Mayu::Theme::Rendering::MAXIMUM_PADDING}.each do |padding|
         rendering = complete_theme.rendering(number, padding)
 
         rendering.bytesize.should eq(rendering.to_s.bytesize)
@@ -397,7 +397,7 @@ describe Mayu::RequestHandler do
     with_sqlite do |_, database|
       response = handle_request(database, "GET", "/get/@padded?padding=999")
 
-      response.body.should contain(%(width="120"))
+      response.body.should contain(%(width="160"))
     end
   end
 

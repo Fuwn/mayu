@@ -39,13 +39,13 @@ locally. It never replaces or deletes local files. To copy from a local upstream
 pass its path as the first argument.
 
 Mayu pads the count with leading zeroes to 6 digits. The `padding` query parameter of a `get`
-request changes this, up to a maximum of 12.
+request changes this, up to a maximum of 16.
 
 Mayu implements only the `theme` and `padding` parameters. It ignores Moe-Counter's other render
 parameters: `num`, `offset`, `align`, `scale`, `pixelated`, `darkmode`, and `prefix`. It does not
-implement `theme=random`. Moe-Counter pads to 7 digits by default, accepts `padding` up to 16, and
-uses `moebooru` as its default theme, where Mayu uses `asoul`. Moe-Counter also answers
-cross-origin requests, and Mayu does not.
+implement `theme=random`. Moe-Counter pads to 7 digits by default and uses `moebooru` as its
+default theme, where Mayu uses `asoul`. Moe-Counter also answers cross-origin requests, and Mayu
+does not.
 
 ### Local
 
