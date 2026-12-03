@@ -4,50 +4,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mayu</title>
-  </head>
-
-  <body>
     <style>
       @import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap");
 
       body {
-        background-color: #0b1622;
-        color: rgb(159, 173, 189);
-        font-family:
-          Roboto,
-          -apple-system,
-          BlinkMacSystemFont,
-          Segoe UI,
-          Oxygen,
-          Ubuntu,
-          Cantarell,
-          Fira Sans,
-          Droid Sans,
-          Helvetica Neue,
-          sans-serif;
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #0b1622;
+        color: #9fadbd;
+        font-family: Roboto, system-ui, sans-serif;
       }
 
       main {
-        background-color: #151f2e;
-        padding: 20px 35.4px;
-        border-radius: 4px;
+        position: relative;
         display: flex;
         gap: 80px;
         max-width: 100%;
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
+        padding: 20px 35.4px;
+        border-radius: 4px;
+        background: #151f2e;
         box-shadow:
           0 0 8px -2px rgba(0, 0, 0, 0.1),
           0 6px 20px -3px rgba(0, 0, 0, 0.2);
-      }
-
-      .example-image {
-        display: block;
-        margin: 10px 0;
-        width: 100%;
-        border-radius: 3px;
       }
 
       h2 {
@@ -56,67 +36,39 @@
         margin-bottom: 15px;
       }
 
-      input,
-      select {
-        background-color: #0b1622;
-        color: rgb(159, 173, 189);
-        border-radius: 4px;
-        border: 0;
-        height: 40px;
-        padding: 0 15px;
-        line-height: 40px;
-        display: inline-block;
+      p {
         font-size: 0.9rem;
+        line-height: 1.4;
       }
 
-      ::placeholder {
-        color: rgb(114, 138, 161);
+      a {
+        color: #3db4f2;
+        text-decoration: none;
       }
 
-      select {
-        margin-bottom: 35%;
-        appearance: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%239fadbd'%3E%3Cpath d='M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 0.75em top 50%;
-        background-size: 1.25em;
-      }
-
-      input:focus,
-      select:focus {
-        outline: none;
+      ::placeholder,
+      .label,
+      .copy-codes-label {
+        color: #728aa1;
       }
 
       .label {
         margin-top: -10px;
-        font-size: 0.9rem;
-        color: rgb(114, 138, 161);
       }
 
       .warning {
-        color: rgb(240, 163, 94);
+        color: #f0a35e;
       }
 
-      .copy-codes {
-        background-color: #0f1926;
-        padding: 10px;
-        border-radius: 4px;
-        font-size: 0.9rem;
-        overflow-x: auto;
-        white-space: pre-wrap;
-        word-wrap: break-word;
-        max-width: 100%;
-        margin-top: 20px;
+      .copy-codes-label {
+        margin: 20px 0 -10px;
       }
 
-      a {
-        color: rgb(61, 180, 242);
-        text-decoration: none;
-      }
-
-      p {
-        font-size: 0.9rem;
-        line-height: 1.4;
+      .example-image {
+        display: block;
+        width: 100%;
+        margin: 10px 0;
+        border-radius: 3px;
       }
 
       .attribution {
@@ -129,6 +81,55 @@
         display: flex;
         flex-direction: column;
         justify-content: center;
+      }
+
+      input,
+      select {
+        height: 40px;
+        padding: 0 15px;
+        border: 0;
+        border-radius: 4px;
+        background: #0b1622;
+        color: #9fadbd;
+        font-size: 0.9rem;
+        outline: none;
+      }
+
+      select {
+        display: block;
+        margin: 14px 0 35%;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%239fadbd'%3E%3Cpath d='M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.75em center;
+        background-size: 1.25em;
+      }
+
+      .copy-codes {
+        max-width: 100%;
+        margin-top: 20px;
+        padding: 10px;
+        border-radius: 4px;
+        background: #0f1926;
+        font-size: 0.9rem;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+
+      .mascot {
+        display: none;
+        position: fixed;
+        bottom: 0;
+        right: 20px;
+        width: 300px;
+        z-index: -1;
+      }
+
+      @media (min-width: 768px) {
+        .mascot.loaded {
+          display: block;
+        }
       }
 
       @media (max-width: 768px) {
@@ -144,65 +145,31 @@
         }
 
         select {
-          margin-bottom: unset;
+          margin-bottom: 0;
         }
-
-        .mascot {
-          display: none;
-        }
-      }
-
-      @media (min-width: 768px) {
-        .mascot {
-          position: fixed;
-          bottom: 0;
-          right: 20px;
-          width: 300px;
-          margin: 0;
-          border-radius: 0;
-          z-index: -1;
-          display: none;
-        }
-
-        .mascot.loaded {
-          display: block;
-        }
-      }
-
-      .copy-codes-label {
-        font-size: 0.9rem;
-        color: rgb(114, 138, 161);
-        margin-top: 20px;
-        margin-bottom: -10px;
       }
     </style>
+  </head>
 
+  <body>
     <main>
       <div>
         <h2><label for="idInput">Username</label></h2>
-
         <p class="label" id="username-description">
           Enter the username you'd like to use as the ID of your counter.
         </p>
-
         <input
           type="text"
           id="idInput"
           placeholder="demo"
           aria-describedby="username-description"
         />
-
         <p class="warning" id="nameWarning" hidden>
           Counter names cannot contain slashes, and the server refuses names
           longer than {{ MAXIMUM_NAME_BYTESIZE }} bytes as written in the URL,
           so this name will not count as typed.
         </p>
-
-        <p></p>
-
-        <select id="themeSelect" aria-label="Theme">
-          {{ THEME_OPTIONS }}
-        </select>
+        <select id="themeSelect" aria-label="Theme">{{ THEME_OPTIONS }}</select>
       </div>
 
       <div class="counter">
@@ -212,21 +179,17 @@
           alt="Example counter"
           class="example-image"
         />
-
         <p class="copy-codes-label">
           Copy one of the image embed snippets below to paste into your
           biography
         </p>
-
         <pre id="copy-codes" class="copy-codes"></pre>
       </div>
 
       <p class="attribution">
         Created by
         <a href="https://anilist.co/user/fuwn/" target="_blank" rel="noopener noreferrer">@Fuwn</a>
-
         <br />
-
         Source code available on
         <a href="https://github.com/Fuwn/mayu" target="_blank" rel="noopener noreferrer">GitHub</a>
         (v{{ VERSION }})
@@ -244,44 +207,33 @@
       const exampleImage = document.getElementById("example");
       const copyCodes = document.getElementById("copy-codes");
       const requestedTheme = queryParameters.get("theme");
-
+      const counterPathPrefix = "/get/@";
+      const mascot = document.querySelector(".mascot");
+      const mascotMediaQuery = window.matchMedia("(min-width: 768px)");
       let inputTimeout;
 
       idInput.value = queryParameters.get("id") || "";
 
       if (requestedTheme) {
-        const themeIsListed = [...themeSelect.options].some(
-          (option) => option.value === requestedTheme,
-        );
-
-        if (!themeIsListed) {
+        if (![...themeSelect.options].some((option) => option.value === requestedTheme)) {
           themeSelect.add(new Option(requestedTheme, requestedTheme));
         }
 
         themeSelect.value = requestedTheme;
       }
 
-      // The server never decodes paths, so escaping more renames live counters.
-      const encodeNameForPath = (name) =>
+      const escapeFragmentAndQueryDelimiters = (name) =>
         name.replace(/#/g, "%23").replace(/\?/g, "%3F");
 
-      const counterPathPrefix = "/get/@";
-      const counterPathFor = (name) =>
-        `${counterPathPrefix}${encodeNameForPath(name)}`;
-
-      // The pathname is percent-encoded, so its length is the name's byte
-      // count, and the trailing query keeps the name off the URL's end, where
-      // the parser would strip trailing spaces.
-      const nameIsCountable = (name) => {
-        const nameSegment = new URL(
-          `${counterPathFor(name)}?theme=`,
-          window.location.href,
-        ).pathname.slice(counterPathPrefix.length);
+      const nameIsCountable = (name, counterUrl) => {
+        const percentEncodedNameSegment = counterUrl.pathname.slice(
+          counterPathPrefix.length,
+        );
 
         return (
           !/[\/\\]/.test(name) &&
-          nameSegment.length > 0 &&
-          nameSegment.length <= {{ MAXIMUM_NAME_BYTESIZE }}
+          percentEncodedNameSegment.length > 0 &&
+          percentEncodedNameSegment.length <= {{ MAXIMUM_NAME_BYTESIZE }}
         );
       };
 
@@ -294,87 +246,77 @@
 
       const updateCounter = () => {
         const counterName = idInput.value || "demo";
-        const theme = themeSelect.value;
-        const counterUrl = `${counterPathFor(counterName)}?theme=${encodeURIComponent(theme)}`;
-        const countable = nameIsCountable(counterName);
+        const counterUrl = new URL(
+          `${counterPathPrefix}${escapeFragmentAndQueryDelimiters(counterName)}?theme=${encodeURIComponent(themeSelect.value)}`,
+          window.location.href,
+        );
+        const countable = nameIsCountable(counterName, counterUrl);
+        const markdownName = counterName
+          .replace(/[\\[\]`*_]/g, "\\$&")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;");
+        const htmlUrl = escapeHtmlAttribute(counterUrl.href);
+        const htmlName = escapeHtmlAttribute(counterName);
 
         nameWarning.hidden = countable;
+        exampleImage.src = counterUrl.href;
+        copyCodes.textContent = `![${markdownName}](<${counterUrl.href}>)\n\n<img src="${htmlUrl}" alt="${htmlName}" />`;
 
         idInput.setAttribute("aria-invalid", countable ? "false" : "true");
         idInput.setAttribute(
           "aria-describedby",
           countable ? descriptionIds : `${descriptionIds} ${nameWarning.id}`,
         );
-
-        exampleImage.src = counterUrl;
-
-        const markdownName = counterName
-          .replace(/[\\[\]`*_]/g, "\\$&")
-          .replaceAll("&", "&amp;")
-          .replaceAll("<", "&lt;");
-        const htmlName = escapeHtmlAttribute(counterName);
-        const htmlUrl = escapeHtmlAttribute(exampleImage.src);
-
-        copyCodes.textContent = `![${markdownName}](<${exampleImage.src}>)\n\n<img src="${htmlUrl}" alt="${htmlName}" />`;
       };
 
       const mascots = [
-        { name: "Akaza Akari", image: "https://i.imgur.com/efamPLp.png" },
-        { name: "Akemi Homura", image: "https://i.imgur.com/8v6aSbV.png" },
-        { name: "Akiyama Mio", image: "https://i.imgur.com/fgbEdWe.png" },
-        { name: "Ali Baba", image: "https://i.imgur.com/FWC00jB.png" },
-        { name: "Cirno", image: "https://i.imgur.com/u65u8oN.png" },
-        { name: "Fubuki Atsuya", image: "https://i.imgur.com/97DaEBD.png" },
-        { name: "Gasai Yuno", image: "https://i.imgur.com/BurJnOd.png" },
-        { name: "Hatsune Miku", image: "https://i.imgur.com/HsqOvDJ.png" },
-        { name: "Hirasawa Yui", image: "https://i.imgur.com/ZttwSus.png" },
-        {
-          name: "Hitagi Senjougahara",
-          image: "https://i.imgur.com/ttQDirH.png",
-        },
-        { name: "Horo", image: "https://i.imgur.com/4F6BAMZ.png" },
-        { name: "Kaname Madoka", image: "https://i.imgur.com/TVlagl3.png" },
-        { name: "Kikuchi Makoto", image: "https://i.imgur.com/aXVz09Y.png" },
-        { name: "Kirisame Marisa", image: "https://i.imgur.com/MCvbGgt.png" },
-        { name: "Kisaragi Chihaya", image: "https://i.imgur.com/4Hdd0R8.png" },
-        { name: "Kousaka Kirino", image: "https://i.imgur.com/E0sdnuC.png" },
-        { name: "Kurisu Makise", image: "https://i.imgur.com/pMNliiX.png" },
-        { name: "Kuriyama Mirai", image: "https://i.imgur.com/TwcfQPD.png" },
-        { name: "Kuroko no Basuke", image: "https://i.imgur.com/FNgiG0D.png" },
-        { name: "Mashiro Shiina", image: "https://i.imgur.com/BxJylsO.png" },
-        { name: "Mayoi Hachikuji", image: "https://i.imgur.com/Xgzke7s.png" },
-        { name: "Miyamoto Konatsu", image: "https://i.imgur.com/GhwBI5n.png" },
-        { name: "Nagase Iori", image: "https://i.imgur.com/SRWU4e1.png" },
-        { name: "Nakano Azusa", image: "https://i.imgur.com/pfqZLHo.png" },
-        { name: "Poko Fox", image: "https://i.imgur.com/OF68sMQ.png" },
-        { name: "Remilia Scarlet", image: "https://i.imgur.com/3YSqyiI.png" },
-        { name: "Ruri Gokou", image: "https://i.imgur.com/UtjqvU6.png" },
-        { name: "Saber", image: "https://i.imgur.com/H7GtZ9j.png" },
-        { name: "Shana", image: "https://i.imgur.com/MPD95PX.png" },
-        { name: "Touwa Erio", image: "https://i.imgur.com/AFINQjc.png" },
-        { name: "Yin", image: "https://i.imgur.com/rddrYFR.png" },
-        { name: "Yoko Littner", image: "https://i.imgur.com/bEPA1rz.png" },
-        {
-          name: "Yukinoshita Yukino",
-          image: "https://i.imgur.com/uu6Dh0I.png",
-        },
-        { name: "Yuuki Asuna", image: "https://i.imgur.com/283FX36.png" },
-        { name: "Yuzuki Yukari", image: "https://i.imgur.com/84HOYIc.png" },
+        ["Akaza Akari", "efamPLp"],
+        ["Akemi Homura", "8v6aSbV"],
+        ["Akiyama Mio", "fgbEdWe"],
+        ["Ali Baba", "FWC00jB"],
+        ["Cirno", "u65u8oN"],
+        ["Fubuki Atsuya", "97DaEBD"],
+        ["Gasai Yuno", "BurJnOd"],
+        ["Hatsune Miku", "HsqOvDJ"],
+        ["Hirasawa Yui", "ZttwSus"],
+        ["Hitagi Senjougahara", "ttQDirH"],
+        ["Horo", "4F6BAMZ"],
+        ["Kaname Madoka", "TVlagl3"],
+        ["Kikuchi Makoto", "aXVz09Y"],
+        ["Kirisame Marisa", "MCvbGgt"],
+        ["Kisaragi Chihaya", "4Hdd0R8"],
+        ["Kousaka Kirino", "E0sdnuC"],
+        ["Kurisu Makise", "pMNliiX"],
+        ["Kuriyama Mirai", "TwcfQPD"],
+        ["Kuroko no Basuke", "FNgiG0D"],
+        ["Mashiro Shiina", "BxJylsO"],
+        ["Mayoi Hachikuji", "Xgzke7s"],
+        ["Miyamoto Konatsu", "GhwBI5n"],
+        ["Nagase Iori", "SRWU4e1"],
+        ["Nakano Azusa", "pfqZLHo"],
+        ["Poko Fox", "OF68sMQ"],
+        ["Remilia Scarlet", "3YSqyiI"],
+        ["Ruri Gokou", "UtjqvU6"],
+        ["Saber", "H7GtZ9j"],
+        ["Shana", "MPD95PX"],
+        ["Touwa Erio", "AFINQjc"],
+        ["Yin", "rddrYFR"],
+        ["Yoko Littner", "bEPA1rz"],
+        ["Yukinoshita Yukino", "uu6Dh0I"],
+        ["Yuuki Asuna", "283FX36"],
+        ["Yuzuki Yukari", "84HOYIc"],
       ];
-
-      const mascot = document.querySelector(".mascot");
-      const mascotMediaQuery = window.matchMedia("(min-width: 768px)");
 
       const loadMascot = () => {
         if (!mascotMediaQuery.matches) {
           return;
         }
 
-        const randomMascot = mascots[Math.floor(Math.random() * mascots.length)];
+        const [name, imageId] = mascots[Math.floor(Math.random() * mascots.length)];
 
-        mascot.src = randomMascot.image;
-        mascot.alt = randomMascot.name;
-        mascot.title = randomMascot.name;
+        mascot.src = `https://i.imgur.com/${imageId}.png`;
+        mascot.alt = name;
+        mascot.title = name;
 
         mascot.classList.add("loaded");
         mascotMediaQuery.removeEventListener("change", loadMascot);
