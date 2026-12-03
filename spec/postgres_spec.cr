@@ -8,7 +8,7 @@ describe "Mayu::CounterDatabase on PostgreSQL" do
 
     DB.connect(database_url) do |connection|
       connection.transaction do |transaction|
-        database = Mayu::PostgresCounterDatabase.new(connection)
+        database = Mayu::CounterDatabase.new(connection, :postgres)
 
         connection.exec "create schema mayu_integration_test"
         connection.exec "set local search_path to mayu_integration_test"
@@ -53,7 +53,7 @@ describe "Mayu::CounterDatabase on PostgreSQL" do
   end
 end
 
-describe "Mayu::PostgresCounterDatabase certificate verification" do
+describe "Mayu::CounterDatabase certificate verification" do
   database_url = ENV["MAYU_TEST_TLS_DATABASE_URL"]?
 
   it "connects when the certificate names the host and refuses it otherwise" do
@@ -65,10 +65,10 @@ describe "Mayu::PostgresCounterDatabase certificate verification" do
     url.host = "127.0.0.1"
     mismatched_host_url = url.to_s
 
-    Mayu::PostgresCounterDatabase.open(trusted_host_url)
+    Mayu::CounterDatabase.open(trusted_host_url)
 
     error = expect_raises(DB::ConnectionRefused) do
-      Mayu::PostgresCounterDatabase.open(mismatched_host_url)
+      Mayu::CounterDatabase.open(mismatched_host_url)
     end
 
     error.cause.try(&.message).to_s.should contain("certificate verify failed")

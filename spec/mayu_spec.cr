@@ -53,20 +53,22 @@ describe Mayu::CounterDatabase do
   end
 
   it "uses SQLite when the database URL is unset or empty" do
-    working_directory = File.tempname("mayu-spec")
+    ["", nil].each do |database_url|
+      working_directory = File.tempname("mayu-spec")
 
-    Dir.mkdir(working_directory)
-    Dir.cd(working_directory) do
-      ["", nil].each do |database_url|
-        Mayu::CounterDatabase.open(database_url).should be_a(Mayu::SqliteCounterDatabase)
+      Dir.mkdir(working_directory)
+      Dir.cd(working_directory) do
+        database = Mayu::CounterDatabase.open(database_url)
+
+        database.create_or_migrate_table
+        database.increment("sqlite-default").count.should eq(1)
+        File.exists?("./data/count.db").should be_true
       end
+    ensure
+      FileUtils.rm_rf(working_directory) if working_directory
     end
-  ensure
-    FileUtils.rm_rf(working_directory) if working_directory
   end
-end
 
-describe Mayu::PostgresCounterDatabase do
   it "flags remote hosts reached without certificate verification" do
     {
       "postgres://mayu@db.example/mayu"                     => true,
@@ -76,7 +78,7 @@ describe Mayu::PostgresCounterDatabase do
       "postgres://mayu@localhost/mayu"                      => false,
       "postgres://mayu@[::1]/mayu"                          => false,
     }.each do |url, skips_verification|
-      Mayu::PostgresCounterDatabase.skips_certificate_verification?(URI.parse(url)).should eq(skips_verification)
+      Mayu::CounterDatabase.skips_certificate_verification?(URI.parse(url)).should eq(skips_verification)
     end
   end
 end
@@ -187,35 +189,49 @@ end
 describe Mayu::ThemeCatalog do
   it "falls back to the default theme" do
     themes = catalog_of("known")
-    rendered_image = themes.theme_or_default("does-not-exist").rendering(7, 3).to_s
+    theme, matched = themes.resolve("does-not-exist")
+    rendered_image = theme.rendering(7, 3).to_s
 
+    matched.should be_false
     rendered_image.should contain(%(width="30"))
     rendered_image.should contain(%(height="20"))
   end
 
   it "renders nothing when no theme is loaded" do
     themes = Mayu::ThemeCatalog.new([] of Mayu::Theme)
-    rendered_image = themes.theme_or_default("does-not-exist").rendering(7, 3).to_s
+    theme, matched = themes.resolve("does-not-exist")
+    rendered_image = theme.rendering(7, 3).to_s
 
+    matched.should be_false
+    themes.resolve(nil)[1].should be_false
     rendered_image.should_not contain("<image")
   end
 
   it "loads only the enabled themes" do
     themes = Mayu::ThemeCatalog.load(GLYPH_IMAGES_BY_THEME_NAME, "chosen")
+    theme, matched = themes.resolve("other")
 
-    themes.theme_or_default("other").name.should eq("chosen")
+    matched.should be_false
+    theme.name.should eq("chosen")
   end
 
   it "parses a comma-separated allowlist" do
     themes = Mayu::ThemeCatalog.load(GLYPH_IMAGES_BY_THEME_NAME, " other , chosen ")
+    other_theme, other_matched = themes.resolve("other")
+    chosen_theme, chosen_matched = themes.resolve("chosen")
 
-    themes.theme_or_default("other").name.should eq("other")
-    themes.theme_or_default("chosen").name.should eq("chosen")
+    other_matched.should be_true
+    other_theme.name.should eq("other")
+    chosen_matched.should be_true
+    chosen_theme.name.should eq("chosen")
   end
 
   it "loads every theme when no allowlist is given" do
     [nil, "", " "].each do |allowlist|
-      Mayu::ThemeCatalog.load(GLYPH_IMAGES_BY_THEME_NAME, allowlist).theme_or_default("other").name.should eq("other")
+      theme, matched = Mayu::ThemeCatalog.load(GLYPH_IMAGES_BY_THEME_NAME, allowlist).resolve("other")
+
+      matched.should be_true
+      theme.name.should eq("other")
     end
   end
 
@@ -224,15 +240,15 @@ describe Mayu::ThemeCatalog do
   end
 
   it "prefers asoul when it is loaded" do
-    catalog_of("ai-1", "asoul").default_name.should eq("asoul")
+    catalog_of("ai-1", "asoul").default_theme.name.should eq("asoul")
   end
 
   it "prefers a non-adult theme over an adult one" do
-    catalog_of("booru-h", "garukura").default_name.should eq("garukura")
+    catalog_of("booru-h", "garukura").default_theme.name.should eq("garukura")
   end
 
   it "prefers the alphabetically first non-adult theme" do
-    catalog_of("urushi", "garukura").default_name.should eq("garukura")
+    catalog_of("urushi", "garukura").default_theme.name.should eq("garukura")
   end
 
   it "leaves adult themes out of the homepage options" do
@@ -242,7 +258,7 @@ describe Mayu::ThemeCatalog do
   it "keeps an adult default in the homepage options" do
     catalog = catalog_of("booru-h", "gelbooru-h")
 
-    catalog.default_name.should eq("booru-h")
+    catalog.default_theme.name.should eq("booru-h")
     catalog.options_html.should eq(%(<option value="booru-h" selected>Booru H</option>))
   end
 end
@@ -574,9 +590,9 @@ describe Mayu::RequestHandler do
   end
 end
 
-describe Mayu::Homepage do
+describe "Mayu.render_homepage" do
   it "fills every placeholder" do
-    homepage = Mayu::Homepage.render(
+    homepage = Mayu.render_homepage(
       template: "{{ VERSION }}|{{ MAXIMUM_NAME_BYTESIZE }}|{{ THEME_OPTIONS }}",
       version: "1.2.3", themes: catalog_of("asoul"), maximum_name_bytesize: 1234)
 
@@ -584,7 +600,7 @@ describe Mayu::Homepage do
   end
 
   it "leaves no placeholders in the shipped homepage" do
-    homepage = Mayu::Homepage.render(
+    homepage = Mayu.render_homepage(
       template: File.read("index.html"), version: "1.2.3", themes: catalog_of("asoul", "other-theme"),
       maximum_name_bytesize: 1234)
 

@@ -1,21 +1,14 @@
 require "file_utils"
 require "log/spec"
 require "spec"
-require "../src/mayu/batched_log_backend"
-require "../src/mayu/counter_database"
-require "../src/mayu/embedded_themes"
-require "../src/mayu/homepage"
-require "../src/mayu/request_handler"
-require "../src/mayu/request_log_handler"
-require "../src/mayu/request_timeout_tcp_server"
-require "../src/mayu/theme_catalog"
+require "../src/mayu/server"
 
 SQLITE_DATETIME_PATTERN = /\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\z/
 
 # `sqlite3://:memory:` parses as a bad port, so the in-memory name is percent-encoded.
 def with_sqlite(*, create_table = true, & : DB::Connection, Mayu::CounterDatabase ->)
   DB.connect("sqlite3://%3Amemory%3A") do |connection|
-    database = Mayu::SqliteCounterDatabase.new(connection)
+    database = Mayu::CounterDatabase.new(connection, :sqlite)
 
     database.create_or_migrate_table if create_table
 
